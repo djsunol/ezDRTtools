@@ -2,3 +2,14 @@ build/
 dist/
 .idea/
 pyDRTtools/.ipynb_checkpoints/
+
+# Virtual environment - reproducible from requirements-lock.txt, never commit it.
+venv/
+.venv/
+
+# Byte-compiled
+__pycache__/
+*.py[cod]
+
+# Packaging leftovers (setup.py is tracked, so these will appear)
+*.egg-info/
