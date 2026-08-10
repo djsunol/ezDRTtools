@@ -219,7 +219,7 @@ def inner_prod_rbf_2(freq_n, freq_m, epsilon, rbf_type):
         
         # compute derivative
         delta = 1E-4
-        sqr_drbf_dy = lambda y: 1/(delta^2)*(rbf_n(y+delta)-2*rbf_n(y)+rbf_n(y-delta))*1/(delta^2)*(rbf_m(y+delta)-2*rbf_m(y)+rbf_m(y-delta))
+        sqr_drbf_dy = lambda y: 1/(delta**2)*(rbf_n(y+delta)-2*rbf_n(y)+rbf_n(y-delta))*1/(delta**2)*(rbf_m(y+delta)-2*rbf_m(y)+rbf_m(y-delta))
         
         # Matlab code: out_IP = integral(@(y) sqr_drbf_dy(y),-Inf,Inf);    
         out_val = integrate.quad(sqr_drbf_dy, -50, 50, epsabs=1E-9, epsrel=1E-9)
