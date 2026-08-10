@@ -5,10 +5,22 @@
 # %LOCALAPPDATA%\Programs\Python\Python312, which no longer exists).
 #
 # Target interpreter: Python 3.12  (py -V:3.12)
-# pip/setuptools/wheel omitted - the venv supplies its own.
+# pip and wheel omitted - the venv supplies its own.
 #
 #   py -V:3.12 -m venv venv
 #   venv\Scripts\python.exe -m pip install -r requirements-lock.txt
+
+# setuptools IS pinned here, unlike the other projects, and it is load-bearing:
+# pkg_resources lives inside setuptools and was REMOVED in setuptools 81.
+# altgraph 0.17.4 (a hard PyInstaller dependency) does `import pkg_resources` at
+# module load, so with a modern setuptools PyInstaller dies before it can even
+# print its version:
+#     ModuleNotFoundError: No module named 'pkg_resources'
+# A fresh venv supplies setuptools 84+, which is exactly how that break happened
+# on 2026-08-09. Do not remove this pin while PyInstaller is in use.
+# (80.10.2 is the newest that still ships pkg_resources; the pre-rebuild venv's
+# exact setuptools version was not recorded before that venv was deleted.)
+setuptools==80.10.2
 
 altgraph==0.17.4
 click==8.1.8

@@ -13,3 +13,7 @@ __pycache__/
 
 # Packaging leftovers (setup.py is tracked, so these will appear)
 *.egg-info/
+
+# Kept-aside build outputs, e.g. "dist - Copy" from Explorer's copy/paste.
+dist*/
+build*/
