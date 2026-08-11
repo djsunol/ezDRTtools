@@ -4,6 +4,7 @@ __authors__ = 'Francesco Ciucci, Ting Hei Wan, Baptiste Py, Adeleke Maradesa'
 __date__ = '10th April 2024'
 
 
+import os
 import numpy as np
 from numpy import exp
 from math import pi, log, sqrt
@@ -16,6 +17,73 @@ import matplotlib.pyplot as plt
 from numpy import *
 from scipy.optimize import minimize
 from . import parameter_selection as param
+
+# Keep an unshadowed handle on cvxopt's matrix: `from numpy import *` above
+# rebinds the bare name `matrix` to numpy.matrix, which cvxopt will not accept.
+from cvxopt import matrix as cvx_matrix
+
+# ---------------------------------------------------------------------------
+# QP backend switch
+# ---------------------------------------------------------------------------
+# The DRT solve is  min 1/2 x'Hx + c'x  subject to  x >= 0.
+#
+#   'cvxopt'  interior-point QP (cvxopt.solvers.qp) -- the original, and the
+#             reference. Use this for real work.
+#   'lbfgsb'  bounded quasi-Newton (SciPy L-BFGS-B), expressing x >= 0 as a box
+#             constraint. Present ONLY so the two can be compared.
+#
+# 'lbfgsb' is NOT a drop-in replacement and must not be selected for real work.
+# Measured differences vs the QP: on one synthetic spectrum it reaches a worse
+# objective and shifts the gamma peak by -24%; on measured data the main peak
+# agrees to 0.07% but an extra peak appears that the QP solution does not have.
+# The size of the discrepancy varies with the spectrum.
+#
+# Change the constant below, or override without editing the file:
+#     set DRT_QP_SOLVER=cvxopt     -> interior-point QP   (default, CORRECT)
+#     set DRT_QP_SOLVER=lbfgsb     -> bounded quasi-Newton (comparison only)
+#
+# Accepted values: 'cvxopt' | 'lbfgsb' (aliases 'l-bfgs-b', 'bfgsb').
+# Anything else raises ValueError at solve time rather than falling back.
+QP_SOLVER = os.environ.get('DRT_QP_SOLVER', 'cvxopt').strip().lower()
+#            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^
+#            env var wins when set                     edit this to change the
+#                                                      built-in default
+
+
+def solve_qp_nonneg(H, c):
+    """Solve  min 1/2 x'Hx + c'x  s.t.  x >= 0  with the selected backend.
+
+    Returns x as a flat ndarray. The constraint dimension is taken from c, not
+    from the number of frequencies -- the original call sites sized the bound
+    matrix as b.shape[0]+N_RL, which only coincides with len(x) because tau
+    defaults to 1/freq. This form stays correct if a custom tau grid is used.
+    """
+    H = np.asarray(H, dtype=float)
+    c = np.asarray(c, dtype=float).ravel()
+    n = c.shape[0]
+
+    if QP_SOLVER == 'cvxopt':
+        # NOTE: use cvx_matrix, NOT the bare name `matrix`. Line 17 of this file
+        # does `from numpy import *`, which shadows the cvxopt `matrix` imported
+        # on line 14 -- so inside basics.py `matrix` is numpy.matrix. Passing one
+        # to solvers.qp fails with the misleading
+        #   "use of function valued P, G, A requires a user-provided kktsolver".
+        # (runs.py is unaffected: it imports only specific numpy names.)
+        G = cvx_matrix(-np.identity(n))
+        h = cvx_matrix(np.zeros(n))
+        sol = solvers.qp(cvx_matrix(H), cvx_matrix(c), G, h)
+        return np.array(sol['x']).flatten()
+
+    if QP_SOLVER in ('lbfgsb', 'l-bfgs-b', 'bfgsb'):
+        res = minimize(fun=lambda x: (0.5 * x @ H @ x + c @ x, H @ x + c),
+                       x0=np.zeros(n), jac=True, method='L-BFGS-B',
+                       bounds=[(0.0, None)] * n,
+                       options=dict(maxiter=20000, maxfun=50000,
+                                    ftol=1e-15, gtol=1e-12))
+        return res.x
+
+    raise ValueError(f"Unknown QP_SOLVER {QP_SOLVER!r}; "
+                     f"expected 'cvxopt' or 'lbfgsb'.")
 
 """
 This file stores all the functions that are shared by all three DRT methods, i.e., simple, Bayesian, and Bayesian Hilbert Transform.
@@ -631,15 +699,10 @@ def solve_gamma(A_re, A_im, Z_re, Z_im, M, lambda_value):
     - x: DRT vector
     """
 
-    ## bound matrix
-    # G@x<=0
-    G = matrix(-np.identity(A_re.shape[0]))
-    h = matrix(np.zeros(A_re.shape[0]))
     # Formulate the quadratic programming problem
     H, c = quad_format_combined(A_re, A_im, Z_re, Z_im, M, lambda_value)
-    # Solve the quadratic programming problem
-    sol = solvers.qp(matrix(H), matrix(c), G, h)
-    x = np.array(sol['x']).flatten()
+    # Solve it subject to x >= 0, using the backend selected by QP_SOLVER
+    x = solve_qp_nonneg(H, c)
 
     return x
 

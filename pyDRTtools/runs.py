@@ -199,12 +199,9 @@ def simple_run(entry, rbf_type = 'Gaussian', data_used = 'Combined Re-Im Data', 
             H_combined,c_combined = basics.quad_format_combined(entry.A_re, entry.A_im, entry.b_re, entry.b_im, entry.M, entry.lambda_value)
             # enforce positivity constraint # N_RL
             ## bound matrix
-            G = matrix(-np.identity(entry.b_re.shape[0]+N_RL))
-            h = matrix(np.zeros(entry.b_re.shape[0]+N_RL))
-            # Formulate the quadratic programming problem
-            # Solve the quadratic programming problem
-            sol = solvers.qp(matrix(H_combined), matrix(c_combined),G,h)
-            x = np.array(sol['x']).flatten()
+            # Solve subject to x >= 0 with the backend selected by
+            # basics.QP_SOLVER ('cvxopt' or 'lbfgsb')
+            x = basics.solve_qp_nonneg(H_combined, c_combined)
 
             # prepare for HMC sampler, it will be used if needed
             entry.mu_Z_re = entry.A_re@x
@@ -245,12 +242,9 @@ def simple_run(entry, rbf_type = 'Gaussian', data_used = 'Combined Re-Im Data', 
             H_combined,c_combined = basics.quad_format_combined(entry.A_re, entry.A_im, entry.b_re, entry.b_im, entry.M, entry.lambda_value)
             # enforce positivity constraint # N_RL
             ## bound matrix
-            G = matrix(-np.identity(entry.b_re.shape[0]+N_RL))
-            h = matrix(np.zeros(entry.b_re.shape[0]+N_RL))
-            # Formulate the quadratic programming problem
-            # Solve the quadratic programming problem
-            sol = solvers.qp(matrix(H_combined), matrix(c_combined),G,h)
-            x = np.array(sol['x']).flatten()
+            # Solve subject to x >= 0 with the backend selected by
+            # basics.QP_SOLVER ('cvxopt' or 'lbfgsb')
+            x = basics.solve_qp_nonneg(H_combined, c_combined)
 
             entry.mu_Z_re = entry.A_re@x
             entry.mu_Z_im = entry.A_im@x
@@ -289,13 +283,9 @@ def simple_run(entry, rbf_type = 'Gaussian', data_used = 'Combined Re-Im Data', 
             # recover the DRT using cvxopt
             H_im, c_im = basics.quad_format_separate(entry.A_im, entry.b_im, entry.M, entry.lambda_value)
             # enforce positivity constraints
-            ## bound matrix
-            G = matrix(-np.identity(entry.b_im.shape[0]+N_RL))
-            h = matrix(np.zeros(entry.b_im.shape[0]+N_RL))
-            # Formulate the quadratic programming problem
-            # Solve the quadratic programming problem
-            sol = solvers.qp(matrix(H_im), matrix(c_im),G,h)
-            x = np.array(sol['x']).flatten()
+            # Solve subject to x >= 0 with the backend selected by
+            # basics.QP_SOLVER ('cvxopt' or 'lbfgsb')
+            x = basics.solve_qp_nonneg(H_im, c_im)
 
             # prepare for HMC sampler
             entry.mu_Z_re = entry.A_re@x
@@ -337,14 +327,9 @@ def simple_run(entry, rbf_type = 'Gaussian', data_used = 'Combined Re-Im Data', 
             H_im, c_im = basics.quad_format_separate(entry.A_im, entry.b_im, entry.M, entry.lambda_value)
             #
             # enforce positivity constraints
-            # bound matrix
-            G = matrix(-np.identity(entry.b_im.shape[0]+N_RL))
-            h = matrix(np.zeros(entry.b_im.shape[0]+N_RL))
-            # Formulate the quadratic programming problem
-            ##
-            # Solve the quadratic programming problem
-            sol = solvers.qp(matrix(H_im), matrix(c_im),G,h)
-            x = np.array(sol['x']).flatten()
+            # Solve subject to x >= 0 with the backend selected by
+            # basics.QP_SOLVER ('cvxopt' or 'lbfgsb')
+            x = basics.solve_qp_nonneg(H_im, c_im)
 
             # prepare for HMC sampler
             entry.mu_Z_re = entry.A_re@x
@@ -384,14 +369,9 @@ def simple_run(entry, rbf_type = 'Gaussian', data_used = 'Combined Re-Im Data', 
         H_re,c_re = basics.quad_format_separate(entry.A_re, entry.b_re, entry.M, entry.lambda_value)
     
         # enforce positivity constraints
-        # ## bound matrix
-        G = matrix(-np.identity(entry.b_re.shape[0]+N_RL))
-        h = matrix(np.zeros(entry.b_re.shape[0]+N_RL))
-        # Formulate the quadratic programming problem
-        ###
-        # Solve the quadratic programming problem
-        sol = solvers.qp(matrix(H_re), matrix(c_re),G,h)
-        x = np.array(sol['x']).flatten()
+        # Solve subject to x >= 0 with the backend selected by
+        # basics.QP_SOLVER ('cvxopt' or 'lbfgsb')
+        x = basics.solve_qp_nonneg(H_re, c_re)
 
         # prepare for HMC sampler
         entry.mu_Z_re = entry.A_re@x
