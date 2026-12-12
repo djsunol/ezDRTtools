@@ -297,10 +297,12 @@ def inner_prod_rbf_2(freq_n, freq_m, epsilon, rbf_type):
         if a == 0:
             out_val = 8/5*epsilon**3
         else:
+            # 2026-12-12: '^' (bitwise XOR in Python) replaced by '**' in the three powers below;
+            # with '^' Cauchy + 2nd order raised TypeError (ufunc 'bitwise_xor').
             num = abs(a)*(2+abs(a))*(-96 +abs(a)*(2+abs(a))*(-30 +abs(a)*(2+abs(a)))*(4+abs(a)*(2+abs(a))))+\
-                  12*(1+abs(a))^2*(16+abs(a)*(2+abs(a))*(12+abs(a)*(2+abs(a))))*log(1+abs(a))
-            den = abs(a)^5*(1+abs(a))*(2+abs(a))**5
-            out_val = 8*epsilon^3*num/den
+                  12*(1+abs(a))**2*(16+abs(a)*(2+abs(a))*(12+abs(a)*(2+abs(a))))*log(1+abs(a))
+            den = abs(a)**5*(1+abs(a))*(2+abs(a))**5
+            out_val = 8*epsilon**3*num/den
         
     else:
         rbf_switch = {
