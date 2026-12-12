@@ -363,7 +363,8 @@ def simple_run(entry, rbf_type = 'Gaussian', data_used = 'Combined Re-Im Data', 
         else:
             entry.lambda_value = basics.optimal_lambda(entry.A_re, entry.A_im, entry.b_re, entry.b_im, entry.M, data_used, induct_used, log_lambda_0, cv_type) 
 
-        print('The value of the regularization parameter is', entry.lambda_lambda) # to check the value of lambda
+        # 2026-12-12: was entry.lambda_lambda (a typo), which raised AttributeError, so Re Data never ran.
+        print('The value of the regularization parameter is', entry.lambda_value) # to check the value of lambda
         
         # recover the DRT using cvxopt 
         H_re,c_re = basics.quad_format_separate(entry.A_re, entry.b_re, entry.M, entry.lambda_value)
